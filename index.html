@@ -101,7 +101,33 @@ td .pair{display:block}td .pk{color:var(--mute)}td .pv{font-weight:700}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
 .state{font-size:13px;color:var(--mute);margin-top:10px}
 .backlink{display:inline-block;margin-top:16px;color:var(--brand);text-decoration:none;font-weight:700;font-size:14px;cursor:pointer}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 유도 상황 */
+.lurewrap{width:100%;max-width:440px}
+.lureback{display:block;width:100%;margin-top:14px;text-align:center;color:var(--mute);font-size:13px;text-decoration:underline;background:none;border:0;cursor:pointer}
+.adpop{width:100%;border-radius:18px;padding:24px;background:linear-gradient(160deg,#7c4dff,#3a1f8f);color:#fff;text-align:center;cursor:pointer;box-shadow:0 12px 34px rgba(60,30,150,.45);border:0;font-family:inherit}
+.adpop:focus-visible{outline:3px solid #ffe14d;outline-offset:3px}
+.adtag{display:inline-block;background:rgba(255,255,255,.22);border-radius:6px;font-size:11px;font-weight:700;padding:3px 9px;letter-spacing:.05em}
+.adart{font-size:54px;margin:14px 0 2px;line-height:1}.adart span{display:block;font:800 26px "Space Grotesk";color:#ffe14d;margin-top:4px}
+.adtitle{font-weight:900;font-size:22px;margin:8px 0}
+.addesc{font-size:14px;opacity:.95;line-height:1.6;margin-bottom:16px}.addesc b{color:#ffe14d}
+.adbtn{background:#ffe14d;color:#3a2a00;font-weight:800;font-size:17px;border-radius:12px;padding:14px;animation:pulse 1.2s infinite}
+.adsmall{font-size:11px;opacity:.72;margin-top:10px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.phone{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--panel)}
+.phead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+.phead .pback{font-size:22px;color:var(--mute)}
+.phead .pav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex:none}
+.phead .pname{font-weight:700;font-size:15px}.phead .pstat{font-size:12px;color:var(--mute)}
+.pbody{padding:16px 14px;display:flex;flex-direction:column;gap:8px;background:var(--bg);min-height:230px}
+.day{text-align:center;font-size:11px;color:var(--mute);margin:4px 0}
+.msgin,.smsin{align-self:flex-start;max-width:86%;background:var(--panel);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 13px;font-size:14px;line-height:1.55}
+.smsin{border-radius:16px}
+.smslink{color:#1a73e8;text-decoration:underline;cursor:pointer;word-break:break-all}
+.linkcard{align-self:flex-start;max-width:92%;display:flex;gap:11px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;text-align:left}
+.linkcard:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.lcimg{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,#c9ccd1,#9aa0a8);display:grid;place-items:center;font-size:24px;flex:none}
+.lcmeta .lct{font-weight:700;font-size:14px}.lcmeta .lcu{font-size:12px;color:var(--mute);word-break:break-all;margin-top:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -116,6 +142,14 @@ td .pair{display:block}td .pk{color:var(--mute)}td .pv{font-weight:700}
   <div class="grid" id="pickGrid"></div>
   <button class="dashlink" id="toDash" type="button">선생님용 수집 현황판 열기 →</button>
   <div class="teacher">연습용 가짜 사이트 모음이에요. 입력값은 외부(구글 등)로 전송되지 않고, 이 수업의 선생님 화면에만 모입니다.</div>
+ </div>
+</div>
+
+<!-- 0.5) 유도 상황 -->
+<div class="scene hidden" id="lureScene">
+ <div class="lurewrap">
+  <div id="lureBox"></div>
+  <button class="lureback" id="backLure" type="button">← 다른 미끼 고르기</button>
  </div>
 </div>
 
@@ -219,12 +253,59 @@ const BAITS={
         ['"계좌이체하면 깎아줄게"는 함정','안전장치를 피하려는 신호예요.']]}
 };
 
+const LURES={
+ game:`<div class="adpop lurehit" data-go-login tabindex="0" role="button" aria-label="무료로 받기">
+  <div class="adtag">AD · 게임 광고</div>
+  <div class="adart">💎<span>로벅스 x 5,000</span></div>
+  <div class="adtitle">로브럭스 무료 아이템 대방출!</div>
+  <div class="addesc">지금 참여한 유저에게 <b>로벅스 5,000</b> + 한정판 스킨을 무료로 드려요!<br>이벤트 종료까지 <b>02 : 59</b></div>
+  <div class="adbtn">무료로 받기 →</div>
+  <div class="adsmall">* 게임 계정으로 로그인하면 즉시 지급됩니다</div>
+ </div>`,
+ sns:`<div class="phone">
+  <div class="phead"><span class="pback">‹</span><span class="pav" style="background:linear-gradient(135deg,#f58529,#dd2a7b,#8134af)">민</span><div><div class="pname">minji_love</div><div class="pstat">Direct 메시지</div></div></div>
+  <div class="pbody">
+   <div class="day">오늘 오후 9:14</div>
+   <div class="msgin">야 헐 이거 너 맞아?? 😱😱</div>
+   <div class="msgin">사진 잘못 올라온 거 같은데 빨리 확인해봐 ㅠㅠ</div>
+   <div class="linkcard lurehit" data-go-login tabindex="0" role="button" aria-label="사진 확인하기">
+    <div class="lcimg">🖼️</div>
+    <div class="lcmeta"><div class="lct">너 사진인지 확인하기</div><div class="lcu">insta-login.photo-check.help</div></div>
+   </div>
+  </div>
+ </div>`,
+ delivery:`<div class="phone">
+  <div class="phead"><span class="pback">‹</span><div><div class="pname">0506-1234-5678</div><div class="pstat">문자 메시지 · 모르는 번호</div></div></div>
+  <div class="pbody">
+   <div class="day">오늘 오후 2:07</div>
+   <div class="smsin">[Web발신]</div>
+   <div class="smsin">[CJ대한텅운] 고객님, 주문하신 택배가 <b>주소지 불일치</b>로 반송 예정입니다.</div>
+   <div class="smsin">아래에서 주소를 다시 확인해 주세요 👇<br><span class="smslink lurehit" data-go-login tabindex="0" role="button">https://cj-delivery-check.kr/parcel</span></div>
+  </div>
+ </div>`,
+ market:`<div class="phone">
+  <div class="phead"><span class="pback">‹</span><span class="pav" style="background:#03c75a">딜</span><div><div class="pname">굿딜러</div><div class="pstat">네이놈마켓 채팅 · 판매자</div></div></div>
+  <div class="pbody">
+   <div class="day">오늘 오후 8:40</div>
+   <div class="msgin">안녕하세요~ 아이폰 15 구매 문의 주셨죠? 😊</div>
+   <div class="msgin">제가 택배비랑 수수료 아끼려고 <b>네이놈마켓 안전포인트</b>로만 거래해요~</div>
+   <div class="msgin">이 링크로 로그인하시면 <b>2만 포인트</b> 바로 적립돼요! 그걸로 결제하면 더 싸게 사실 수 있어요</div>
+   <div class="linkcard lurehit" data-go-login tabindex="0" role="button" aria-label="포인트 받고 거래하기">
+    <div class="lcimg">🛒</div>
+    <div class="lcmeta"><div class="lct">안전포인트 받고 거래하기</div><div class="lcu">naver-nom.shop-event.kr</div></div>
+   </div>
+  </div>
+ </div>`
+};
+
 let cur='market';
 
 /* 미끼 카드 */
 $('pickGrid').innerHTML=Object.entries(BAITS).map(([k,b])=>
  `<button class="pcard" type="button" data-bait="${k}" style="--c:${b.c}"><span class="ic">${b.icon}</span><span><span class="tt">${esc(b.name)}</span><span class="ds">${esc(b.note)}</span></span></button>`
 ).join('');
+
+function openLure(k){cur=k;$('lureBox').innerHTML=LURES[k];show('lureScene')}
 
 function openLogin(k){
  cur=k;const b=BAITS[k];
@@ -242,7 +323,7 @@ function openLogin(k){
 }
 
 function show(scene){
- for(const s of['pickScene','loginScene','revealScene','dashScene'])$(s).classList.toggle('hidden',s!==scene);
+ for(const s of['pickScene','lureScene','loginScene','revealScene','dashScene'])$(s).classList.toggle('hidden',s!==scene);
  window.scrollTo(0,0);
 }
 
@@ -287,10 +368,12 @@ $('form').addEventListener('submit',async e=>{
 /* 라우팅 */
 function route(){if(location.hash==='#dashboard'){show('dashScene');startDash()}else show('pickScene')}
 addEventListener('hashchange',route);
-document.addEventListener('click',e=>{const c=e.target.closest('[data-bait]');if(c)openLogin(c.dataset.bait)});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-bait]');if(c){openLure(c.dataset.bait);return}const g=e.target.closest('[data-go-login]');if(g)openLogin(cur)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-go-login]')){e.preventDefault();openLogin(cur)}});
 $('toDash').onclick=()=>{location.hash='#dashboard'};
 $('backHome').onclick=()=>{location.hash=''};
-$('backPick').onclick=()=>show('pickScene');
+$('backLure').onclick=()=>show('pickScene');
+$('backPick').onclick=()=>openLure(cur);
 $('again').onclick=()=>show('pickScene');
 
 /* 현황판 */
